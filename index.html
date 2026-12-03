@@ -1,0 +1,2324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ELIXIR DROP</title>
+  <meta name="theme-color" content="#030305" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" />
+  <style>
+    /* ==========================================================================
+       MINIMALIST OBSIDIAN & ASH THEME RESET
+       ========================================================================== */
+    :root {
+      --obsidian-0: #030305;
+      --obsidian-1: #08080c;
+      --ash-panel: rgba(12, 13, 18, 0.94);
+      --ash-border: rgba(255, 255, 255, 0.08);
+      --ash-muted: #8a90a2;
+      --white: #f8fafc;
+      --gold: #eab308;
+      --cyan: #06b6d4;
+      --crimson: #e11d48;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--obsidian-0);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--white);
+      touch-action: none;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      height: 100%;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       TRANSLUCENT FLOATING TOP HEADER BAR
+       ========================================================================== */
+    .floating-header {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      width: min(740px, calc(100vw - 24px));
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 14px;
+      border-radius: 16px;
+      background: var(--ash-panel);
+      border: 1px solid var(--ash-border);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-gem {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: radial-gradient(circle at 30% 30%, #67e8f9, #06b6d4 58%, #083344);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .brand-name {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      color: var(--white);
+      white-space: nowrap;
+    }
+
+    .header-center-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-center-next {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: rgba(5, 6, 9, 0.72);
+      border: 1px solid var(--ash-border);
+    }
+
+    .next-label {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--ash-muted);
+    }
+
+    #nextMiniCanvas {
+      width: 28px;
+      height: 28px;
+      display: block;
+    }
+
+    .combo-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--ash-muted);
+      background: rgba(5, 6, 9, 0.65);
+      border: 1px solid var(--ash-border);
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    .combo-pill.active {
+      color: #67e8f9;
+      background: rgba(6, 182, 212, 0.16);
+      border-color: rgba(103, 232, 249, 0.45);
+      box-shadow: 0 0 16px rgba(6, 182, 212, 0.28);
+      transform: scale(1.05);
+    }
+
+    .combo-pill.hot {
+      color: #fef08a;
+      background: rgba(234, 179, 8, 0.2);
+      border-color: rgba(254, 240, 138, 0.55);
+      box-shadow: 0 0 20px rgba(234, 179, 8, 0.36);
+      transform: scale(1.09);
+    }
+
+    .header-right-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      padding: 3px 9px;
+      border-radius: 10px;
+      background: rgba(5, 6, 9, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      min-width: 58px;
+    }
+
+    .stat-lbl {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--ash-muted);
+      line-height: 1.1;
+    }
+
+    .stat-val {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--white);
+      line-height: 1.2;
+    }
+
+    .stat-val.gold {
+      color: #fde047;
+    }
+
+    .hdr-icon-btn {
+      width: 35px;
+      height: 35px;
+      border-radius: 10px;
+      background: rgba(22, 24, 32, 0.85);
+      border: 1px solid var(--ash-border);
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .hdr-icon-btn:hover {
+      background: rgba(38, 41, 54, 0.95);
+      border-color: rgba(255, 255, 255, 0.32);
+      color: var(--white);
+      transform: translateY(-1px);
+    }
+
+    .hdr-icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* ==========================================================================
+       BOTTOM 9-TIER PROGRESSION MICRO-STRIP
+       ========================================================================== */
+    .ladder-strip {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(11, 12, 17, 0.94);
+      border: 1px solid var(--ash-border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+
+    #ladderCanvas {
+      display: block;
+      width: 344px;
+      height: 26px;
+    }
+
+    @media (max-width: 600px) {
+      .floating-header {
+        padding: 0 10px;
+        gap: 6px;
+        height: 50px;
+      }
+      .brand-name {
+        display: none;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+      }
+      .combo-pill {
+        padding: 3px 7px;
+        font-size: 10px;
+      }
+      .stat-pill {
+        min-width: 48px;
+        padding: 2px 6px;
+      }
+      .stat-val {
+        font-size: 12px;
+      }
+      .hdr-icon-btn {
+        width: 31px;
+        height: 31px;
+      }
+      #ladderCanvas {
+        width: 286px;
+        height: 22px;
+      }
+    }
+
+    /* ==========================================================================
+       CLEAN GAME OVER MODAL OVERLAY
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(3, 3, 5, 0.84);
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .modal-backdrop.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .gameover-card {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(14, 15, 21, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 30px 75px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .go-kicker {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      margin-bottom: 6px;
+    }
+
+    .go-title {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--white);
+      margin-bottom: 6px;
+    }
+
+    .go-sub {
+      font-size: 13px;
+      color: var(--ash-muted);
+      margin-bottom: 22px;
+    }
+
+    .go-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .go-stat-box {
+      background: rgba(7, 8, 12, 0.88);
+      border: 1px solid var(--ash-border);
+      border-radius: 14px;
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .go-stat-lbl {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--ash-muted);
+      margin-bottom: 4px;
+    }
+
+    .go-stat-val {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--white);
+    }
+
+    .go-stat-val.gold {
+      color: #fde047;
+    }
+
+    .go-tier-name {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      color: #67e8f9;
+      line-height: 1.2;
+    }
+
+    .play-again-btn {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 14px;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #030305;
+      background: linear-gradient(135deg, #f8fafc 0%, #67e8f9 48%, #06b6d4 100%);
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(6, 182, 212, 0.32);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .play-again-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(6, 182, 212, 0.48);
+    }
+
+    .play-again-btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FULL-VIEWPORT OBSIDIAN & ASH CANVAS -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- MINIMALIST FLOATING TOP HEADER BAR -->
+  <header class="floating-header">
+    <div class="brand-block">
+      <div class="brand-gem">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2">
+          <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+          <circle cx="12" cy="12" r="3" fill="#ffffff"></circle>
+        </svg>
+      </div>
+      <span class="brand-name">ELIXIR DROP</span>
+    </div>
+
+    <div class="header-center-group">
+      <div class="header-center-next" title="Upcoming Sphere">
+        <span class="next-label">NEXT</span>
+        <canvas id="nextMiniCanvas" width="56" height="56"></canvas>
+      </div>
+      <div class="combo-pill" id="hudCombo">COMBO 1x</div>
+    </div>
+
+    <div class="header-right-group">
+      <div class="stat-pill">
+        <span class="stat-lbl">SCORE</span>
+        <span class="stat-val gold" id="hudScore">0</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-lbl">BEST</span>
+        <span class="stat-val" id="hudBest">0</span>
+      </div>
+
+      <button class="hdr-icon-btn" id="btnMute" aria-label="Toggle Sound" title="Mute / Unmute">
+        <svg id="iconSoundOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+        <svg id="iconSoundOff" style="display:none;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+
+      <button class="hdr-icon-btn" id="btnRestart" aria-label="Restart Game" title="Restart">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- SLEEK 9-TIER EVOLUTION LADDER MICRO-STRIP -->
+  <div class="ladder-strip" aria-hidden="true">
+    <canvas id="ladderCanvas" width="688" height="52"></canvas>
+  </div>
+
+  <!-- CLEAN GAME OVER MODAL OVERLAY -->
+  <div class="modal-backdrop hidden" id="gameOverModal">
+    <div class="gameover-card">
+      <div class="go-kicker">CONTAINMENT BREACH</div>
+      <h2 class="go-title">GAME OVER</h2>
+      <p class="go-sub">Spheres remained above the overflow threshold.</p>
+
+      <div class="go-stats">
+        <div class="go-stat-box">
+          <div class="go-stat-lbl">Final Score</div>
+          <div class="go-stat-val gold" id="finalScore">0</div>
+        </div>
+        <div class="go-stat-box">
+          <div class="go-stat-lbl">Best Score</div>
+          <div class="go-stat-val" id="finalBest">0</div>
+        </div>
+        <div class="go-stat-box">
+          <div class="go-stat-lbl">Peak Tier</div>
+          <div class="go-tier-name" id="finalPeakTier">Ash Quartz</div>
+        </div>
+      </div>
+
+      <button class="play-again-btn" id="btnPlayAgain">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * ELIXIR DROP — Studio-Grade Obsidian Physics Merge Game
+     * ============================================================================
+     */
+    (() => {
+      'use strict';
+
+      /* --------------------------------------------------------------------------
+         1. 9-TIER COOL OBSIDIAN-MATCHED BALLS & CELESTIAL/GEOMETRIC EMBLEMS
+         -------------------------------------------------------------------------- */
+      const BALL_TIERS = [
+        {
+          tier: 1,
+          name: 'Ash Quartz',
+          radius: 18,
+          score: 10,
+          bright: '#cbd5e1',
+          core: '#64748b',
+          edge: '#1e293b',
+          caustic: 'rgba(203, 213, 225, 0.36)',
+          rim: 'rgba(226, 232, 240, 0.48)',
+          glow: 'rgba(100, 116, 139, 0.25)',
+          emblemInk: '#f8fafc',
+          symbol: 'compass'
+        },
+        {
+          tier: 2,
+          name: 'Glacial Cyan',
+          radius: 24,
+          score: 25,
+          bright: '#67e8f9',
+          core: '#06b6d4',
+          edge: '#083344',
+          caustic: 'rgba(103, 232, 249, 0.44)',
+          rim: 'rgba(165, 243, 252, 0.55)',
+          glow: 'rgba(6, 182, 212, 0.3)',
+          emblemInk: '#ecfeff',
+          symbol: 'eclipse'
+        },
+        {
+          tier: 3,
+          name: 'Cobalt Sapphire',
+          radius: 31,
+          score: 55,
+          bright: '#93c5fd',
+          core: '#2563eb',
+          edge: '#172554',
+          caustic: 'rgba(147, 197, 253, 0.44)',
+          rim: 'rgba(191, 219, 254, 0.56)',
+          glow: 'rgba(37, 99, 235, 0.32)',
+          emblemInk: '#eff6ff',
+          symbol: 'lightning'
+        },
+        {
+          tier: 4,
+          name: 'Amethyst Violet',
+          radius: 39,
+          score: 110,
+          bright: '#c4b5fd',
+          core: '#7c3aed',
+          edge: '#2e1065',
+          caustic: 'rgba(196, 181, 253, 0.45)',
+          rim: 'rgba(221, 214, 254, 0.58)',
+          glow: 'rgba(124, 58, 237, 0.34)',
+          emblemInk: '#f5f3ff',
+          symbol: 'hexcube'
+        },
+        {
+          tier: 5,
+          name: 'Cyber Emerald',
+          radius: 48,
+          score: 220,
+          bright: '#6ee7b7',
+          core: '#059669',
+          edge: '#022c22',
+          caustic: 'rgba(110, 231, 183, 0.45)',
+          rim: 'rgba(167, 243, 208, 0.58)',
+          glow: 'rgba(5, 150, 105, 0.35)',
+          emblemInk: '#ecfdf5',
+          symbol: 'astrolabe'
+        },
+        {
+          tier: 6,
+          name: 'Crimson Ruby',
+          radius: 58,
+          score: 450,
+          bright: '#fda4af',
+          core: '#e11d48',
+          edge: '#450a0a',
+          caustic: 'rgba(253, 164, 175, 0.46)',
+          rim: 'rgba(254, 205, 211, 0.6)',
+          glow: 'rgba(225, 29, 72, 0.36)',
+          emblemInk: '#fff1f2',
+          symbol: 'vortex'
+        },
+        {
+          tier: 7,
+          name: 'Molten Amber',
+          radius: 69,
+          score: 900,
+          bright: '#fde68a',
+          core: '#d97706',
+          edge: '#431407',
+          caustic: 'rgba(253, 230, 138, 0.48)',
+          rim: 'rgba(254, 243, 199, 0.64)',
+          glow: 'rgba(217, 119, 6, 0.38)',
+          emblemInk: '#fffbeb',
+          symbol: 'trinity'
+        },
+        {
+          tier: 8,
+          name: 'Liquid Platinum',
+          radius: 81,
+          score: 1800,
+          bright: '#f4f4f5',
+          core: '#71717a',
+          edge: '#18181b',
+          caustic: 'rgba(244, 244, 245, 0.52)',
+          rim: 'rgba(255, 255, 255, 0.72)',
+          glow: 'rgba(161, 161, 170, 0.38)',
+          emblemInk: '#ffffff',
+          symbol: 'octahedron'
+        },
+        {
+          tier: 9,
+          name: 'Sovereign Gold',
+          radius: 94,
+          score: 3600,
+          bright: '#fef08a',
+          core: '#eab308',
+          edge: '#422006',
+          caustic: 'rgba(254, 240, 138, 0.58)',
+          rim: 'rgba(254, 249, 195, 0.85)',
+          glow: 'rgba(234, 179, 8, 0.5)',
+          emblemInk: '#fefce8',
+          symbol: 'corona'
+        }
+      ];
+
+      /* --------------------------------------------------------------------------
+         2. BUILT-IN HARMONIC CRYSTAL-MARIMBA WEB AUDIO SYNTHESIZER
+         -------------------------------------------------------------------------- */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          try {
+            this.muted = localStorage.getItem('elixir_drop_muted') === 'true';
+          } catch (_) {
+            this.muted = false;
+          }
+        }
+
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (_) {}
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          try {
+            localStorage.setItem('elixir_drop_muted', String(this.muted));
+          } catch (_) {}
+          return this.muted;
+        }
+
+        playDrop(tierIdx) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const freq = 340 - tierIdx * 22;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq * 1.3, now);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.58, now + 0.11);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.11, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.15);
+          } catch (_) {}
+        }
+
+        playClack(speed) {
+          if (this.muted || !this.ctx) return;
+          const t = performance.now();
+          if (t - (this._lc || 0) < 45) return;
+          this._lc = t;
+          try {
+            const now = this.ctx.currentTime;
+            const vol = Math.min(0.065, (speed / 950) * 0.065);
+            if (vol < 0.008) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(1750 + Math.random() * 320, now);
+            osc.frequency.exponentialRampToValueAtTime(680, now + 0.03);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.04);
+          } catch (_) {}
+        }
+
+        playMerge(tierIdx, combo, isSupernova = false) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            // Major pentatonic / Lydian crystalline scale ascending with tier & combo
+            const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31];
+            const step = Math.min(scale.length - 1, tierIdx + (combo - 1));
+            const root = 329.63 * Math.pow(2, scale[step] / 12); // E4 root
+
+            const partials = isSupernova ? [0.5, 1, 1.5, 2, 3, 4] : [1, 2, 3];
+            partials.forEach((mult, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = idx === 0 ? 'sine' : 'triangle';
+              osc.frequency.setValueAtTime(root * mult, now + idx * 0.016);
+
+              const peak = (isSupernova ? 0.14 : 0.095) / (idx * 0.8 + 1);
+              const dur = isSupernova ? 1.15 : (0.38 + tierIdx * 0.045);
+
+              gain.gain.setValueAtTime(0.0001, now + idx * 0.016);
+              gain.gain.linearRampToValueAtTime(peak, now + idx * 0.016 + 0.01);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.016 + dur);
+
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + idx * 0.016);
+              osc.stop(now + idx * 0.016 + dur + 0.02);
+            });
+          } catch (_) {}
+        }
+
+        playGameOver() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [293.66, 246.94, 220.0, 164.81].forEach((f, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(f, now + i * 0.11);
+              const filter = this.ctx.createBiquadFilter();
+              filter.type = 'lowpass';
+              filter.frequency.value = 480;
+              gain.gain.setValueAtTime(0.065, now + i * 0.11);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.28);
+              osc.connect(filter);
+              filter.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.11);
+              osc.stop(now + i * 0.11 + 0.3);
+            });
+          } catch (_) {}
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+         3. DOM REFERENCES & SAFE HIGH-DPI CANVAS SETUP
+         -------------------------------------------------------------------------- */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+      const nextMiniCanvas = document.getElementById('nextMiniCanvas');
+      const nextMiniCtx = nextMiniCanvas.getContext('2d');
+      const ladderCanvas = document.getElementById('ladderCanvas');
+      const ladderCtx = ladderCanvas.getContext('2d');
+      const sound = new SoundEngine();
+
+      const hudScore = document.getElementById('hudScore');
+      const hudBest = document.getElementById('hudBest');
+      const hudCombo = document.getElementById('hudCombo');
+      const btnMute = document.getElementById('btnMute');
+      const btnRestart = document.getElementById('btnRestart');
+      const iconSoundOn = document.getElementById('iconSoundOn');
+      const iconSoundOff = document.getElementById('iconSoundOff');
+
+      const gameOverModal = document.getElementById('gameOverModal');
+      const finalScoreEl = document.getElementById('finalScore');
+      const finalBestEl = document.getElementById('finalBest');
+      const finalPeakTierEl = document.getElementById('finalPeakTier');
+      const btnPlayAgain = document.getElementById('btnPlayAgain');
+
+      const BEST_KEY = 'elixir_drop_best_v3';
+      let bestScore = 0;
+      try {
+        bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+      } catch (_) {}
+      hudBest.textContent = bestScore.toLocaleString();
+
+      let viewW = Math.max(window.innerWidth || 0, 320);
+      let viewH = Math.max(window.innerHeight || 0, 480);
+      let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+      const vessel = {
+        x: viewW * 0.5,
+        width: 380,
+        height: 500,
+        left: 0,
+        right: 0,
+        top: 100,
+        bottom: 600,
+        railY: 76,
+        dangerY: 180
+      };
+
+      let ashSpots = [];
+      let bgCache = null;
+      let vesselCache = null;
+      let vesselCacheKey = '';
+      let ashMotes = [];
+
+      function buildAshBackdrop() {
+        ashSpots = [];
+        const spotPalette = ['#1c1e26', '#262934', '#323644'];
+        const count = Math.max(46, Math.floor((viewW * viewH) / 20000));
+        for (let i = 0; i < count; i++) {
+          ashSpots.push({
+            x: Math.random() * viewW,
+            y: Math.random() * viewH,
+            rx: 48 + Math.random() * 165,
+            ry: 34 + Math.random() * 125,
+            rot: Math.random() * Math.PI,
+            color: spotPalette[i % spotPalette.length],
+            alpha: 0.22 + Math.random() * 0.34
+          });
+        }
+
+        ashMotes = [];
+        for (let i = 0; i < 65; i++) {
+          ashMotes.push({
+            x: Math.random() * viewW,
+            y: Math.random() * viewH,
+            r: 0.85 + Math.random() * 2.0,
+            vx: (Math.random() - 0.5) * 11,
+            vy: -4 - Math.random() * 13,
+            alpha: 0.14 + Math.random() * 0.38,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function resizeViewport() {
+        const oldLeft = vessel.left;
+        const oldWidth = vessel.width;
+        const oldBottom = vessel.bottom;
+
+        viewW = Math.max(window.innerWidth || 0, 320);
+        viewH = Math.max(window.innerHeight || 0, 480);
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const topMargin = 112;
+        const bottomMargin = 54;
+        const availH = Math.max(300, viewH - topMargin - bottomMargin);
+        const maxVesselW = Math.min(viewW - 32, 460);
+
+        vessel.height = Math.min(570, availH);
+        vessel.width = Math.max(264, Math.min(maxVesselW, vessel.height * 0.78));
+        vessel.x = viewW * 0.5;
+        vessel.top = topMargin + (availH - vessel.height) * 0.5;
+        vessel.bottom = vessel.top + vessel.height;
+        vessel.left = vessel.x - vessel.width * 0.5;
+        vessel.right = vessel.x + vessel.width * 0.5;
+        vessel.railY = vessel.top - 22;
+        vessel.dangerY = vessel.top + vessel.height * 0.16;
+
+        if (oldWidth > 0 && balls.length > 0) {
+          for (const b of balls) {
+            const relX = (b.x - oldLeft) / oldWidth;
+            b.x = Math.max(
+              vessel.left + b.radius,
+              Math.min(vessel.right - b.radius, vessel.left + relX * vessel.width)
+            );
+            b.y = Math.min(vessel.bottom - b.radius, b.y + (vessel.bottom - oldBottom));
+          }
+        }
+
+        buildAshBackdrop();
+        bakeBackground();
+        vesselCacheKey = '';
+        clampAimX();
+      }
+
+      function bakeBackground() {
+        bgCache = document.createElement('canvas');
+        bgCache.width = Math.floor(viewW * dpr);
+        bgCache.height = Math.floor(viewH * dpr);
+        const c = bgCache.getContext('2d');
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const bgGrad = c.createRadialGradient(viewW * 0.5, viewH * 0.44, 30, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.92);
+        bgGrad.addColorStop(0, '#08080c');
+        bgGrad.addColorStop(1, '#030305');
+        c.fillStyle = bgGrad;
+        c.fillRect(0, 0, viewW, viewH);
+        for (let i = 0; i < ashSpots.length; i++) {
+          const sp = ashSpots[i];
+          c.save();
+          c.translate(sp.x, sp.y);
+          c.rotate(sp.rot);
+          c.scale(1, sp.ry / sp.rx);
+          const g = c.createRadialGradient(0, 0, 0, 0, 0, sp.rx);
+          g.addColorStop(0, sp.color);
+          g.addColorStop(0.55, sp.color);
+          g.addColorStop(1, 'rgba(3, 3, 5, 0)');
+          c.globalAlpha = sp.alpha;
+          c.fillStyle = g;
+          c.beginPath();
+          c.arc(0, 0, sp.rx, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+      }
+
+      let resizeTimer = 0;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resizeViewport, 120);
+      });
+
+      /* --------------------------------------------------------------------------
+         4. 6-LAYER ULTRA-GLOSSY SPHERE & CELESTIAL/GEOMETRIC VECTOR EMBLEMS
+         -------------------------------------------------------------------------- */
+      function drawVectorEmblem(targetCtx, def, r) {
+        targetCtx.save();
+
+        // Subtle dark internal shadow so emblem appears suspended inside solid glass
+        targetCtx.shadowColor = 'rgba(2, 4, 10, 0.78)';
+        targetCtx.shadowBlur = 0;
+        targetCtx.shadowOffsetY = Math.max(1, r * 0.04);
+
+        const ink = def.emblemInk || '#ffffff';
+        targetCtx.fillStyle = ink;
+        targetCtx.strokeStyle = ink;
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+
+        const s = r * 0.45;
+        const lw = Math.max(1.5, r * 0.068);
+        targetCtx.lineWidth = lw;
+
+        if (def.symbol === 'compass') {
+          // Tier 1: Precision Crosshair / Compass Ring with Center Dot
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, s * 0.68, 0, Math.PI * 2);
+          targetCtx.stroke();
+
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, -s * 0.96);
+          targetCtx.lineTo(0, -s * 0.42);
+          targetCtx.moveTo(0, s * 0.42);
+          targetCtx.lineTo(0, s * 0.96);
+          targetCtx.moveTo(-s * 0.96, 0);
+          targetCtx.lineTo(-s * 0.42, 0);
+          targetCtx.moveTo(s * 0.42, 0);
+          targetCtx.lineTo(s * 0.96, 0);
+          targetCtx.stroke();
+
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, s * 0.16, 0, Math.PI * 2);
+          targetCtx.fill();
+
+        } else if (def.symbol === 'eclipse') {
+          // Tier 2: Eclipse Crescent & Orbital Arc
+          targetCtx.beginPath();
+          targetCtx.arc(-s * 0.12, 0, s * 0.76, -Math.PI * 0.44, Math.PI * 0.44, true);
+          targetCtx.bezierCurveTo(s * 0.04, s * 0.44, s * 0.04, -s * 0.44, 0.12 * s, -s * 0.74);
+          targetCtx.closePath();
+          targetCtx.fill();
+
+          // Orbital ring segment & satellite node
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, s * 0.86, -0.55, 0.85);
+          targetCtx.stroke();
+
+          targetCtx.beginPath();
+          targetCtx.arc(s * 0.66, -s * 0.24, s * 0.14, 0, Math.PI * 2);
+          targetCtx.fill();
+
+        } else if (def.symbol === 'lightning') {
+          // Tier 3: Sharp Vector Lightning Bolt
+          targetCtx.beginPath();
+          targetCtx.moveTo(s * 0.16, -s * 0.95);
+          targetCtx.lineTo(-s * 0.56, s * 0.08);
+          targetCtx.lineTo(-s * 0.04, s * 0.08);
+          targetCtx.lineTo(-s * 0.18, s * 0.95);
+          targetCtx.lineTo(s * 0.56, -s * 0.08);
+          targetCtx.lineTo(s * 0.04, -s * 0.08);
+          targetCtx.closePath();
+          targetCtx.fill();
+
+        } else if (def.symbol === 'hexcube') {
+          // Tier 4: Isometric Wireframe Hex-Cube
+          const hR = s * 0.88;
+          const pts = [];
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3 - Math.PI / 2;
+            pts.push({ x: Math.cos(a) * hR, y: Math.sin(a) * hR });
+          }
+
+          targetCtx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            if (i === 0) targetCtx.moveTo(pts[i].x, pts[i].y);
+            else targetCtx.lineTo(pts[i].x, pts[i].y);
+          }
+          targetCtx.closePath();
+          targetCtx.stroke();
+
+          // Inner isometric cube Y-edges
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, 0);
+          targetCtx.lineTo(pts[0].x, pts[0].y);
+          targetCtx.moveTo(0, 0);
+          targetCtx.lineTo(pts[2].x, pts[2].y);
+          targetCtx.moveTo(0, 0);
+          targetCtx.lineTo(pts[4].x, pts[4].y);
+          targetCtx.stroke();
+
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, s * 0.13, 0, Math.PI * 2);
+          targetCtx.fill();
+
+        } else if (def.symbol === 'astrolabe') {
+          // Tier 5: 8-Point Polar Astrolabe Star
+          targetCtx.beginPath();
+          const spikes = 8;
+          for (let i = 0; i < spikes * 2; i++) {
+            const ang = (i * Math.PI) / spikes - Math.PI / 2;
+            const rad = i % 2 === 0 ? (i % 4 === 0 ? s * 0.96 : s * 0.68) : s * 0.24;
+            const px = Math.cos(ang) * rad;
+            const py = Math.sin(ang) * rad;
+            if (i === 0) targetCtx.moveTo(px, py);
+            else targetCtx.lineTo(px, py);
+          }
+          targetCtx.closePath();
+          targetCtx.fill();
+
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, s * 0.52, 0, Math.PI * 2);
+          targetCtx.stroke();
+
+        } else if (def.symbol === 'vortex') {
+          // Tier 6: 3-Arm Symmetrical Vortex Turbine
+          for (let i = 0; i < 3; i++) {
+            targetCtx.save();
+            targetCtx.rotate((i * Math.PI * 2) / 3);
+            targetCtx.beginPath();
+            targetCtx.moveTo(0, -s * 0.18);
+            targetCtx.quadraticCurveTo(s * 0.56, -s * 0.28, s * 0.86, -s * 0.62);
+            targetCtx.quadraticCurveTo(s * 0.72, -s * 0.04, s * 0.2, s * 0.12);
+            targetCtx.closePath();
+            targetCtx.fill();
+            targetCtx.restore();
+          }
+
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, s * 0.2, 0, Math.PI * 2);
+          targetCtx.fill();
+
+        } else if (def.symbol === 'trinity') {
+          // Tier 7: Sacred Interlocking Trinity Rings
+          const offset = s * 0.34;
+          const ringR = s * 0.48;
+          for (let i = 0; i < 3; i++) {
+            const a = (i * Math.PI * 2) / 3 - Math.PI / 2;
+            targetCtx.beginPath();
+            targetCtx.arc(Math.cos(a) * offset, Math.sin(a) * offset, ringR, 0, Math.PI * 2);
+            targetCtx.stroke();
+          }
+
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, s * 0.14, 0, Math.PI * 2);
+          targetCtx.fill();
+
+        } else if (def.symbol === 'octahedron') {
+          // Tier 8: Cut Faceted Octahedron Diamond
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, -s * 0.94);
+          targetCtx.lineTo(s * 0.76, 0);
+          targetCtx.lineTo(0, s * 0.94);
+          targetCtx.lineTo(-s * 0.76, 0);
+          targetCtx.closePath();
+          targetCtx.stroke();
+
+          // Inner facet girdle & crown lines
+          targetCtx.beginPath();
+          targetCtx.moveTo(-s * 0.76, 0);
+          targetCtx.lineTo(s * 0.76, 0);
+          targetCtx.moveTo(0, -s * 0.94);
+          targetCtx.lineTo(-s * 0.32, 0);
+          targetCtx.lineTo(0, s * 0.94);
+          targetCtx.moveTo(0, -s * 0.94);
+          targetCtx.lineTo(s * 0.32, 0);
+          targetCtx.lineTo(0, s * 0.94);
+          targetCtx.stroke();
+
+        } else if (def.symbol === 'corona') {
+          // Tier 9: 12-Ray Solar Corona Disc
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, s * 0.36, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, s * 0.54, 0, Math.PI * 2);
+          targetCtx.stroke();
+
+          for (let i = 0; i < 12; i++) {
+            const a = (i * Math.PI) / 6;
+            const innerR = s * 0.64;
+            const outerR = i % 2 === 0 ? s * 0.98 : s * 0.82;
+            targetCtx.beginPath();
+            targetCtx.moveTo(Math.cos(a) * innerR, Math.sin(a) * innerR);
+            targetCtx.lineTo(Math.cos(a) * outerR, Math.sin(a) * outerR);
+            targetCtx.stroke();
+          }
+        }
+
+        targetCtx.restore();
+      }
+
+      /**
+       * Renders a 6-Layer Studio Resin-Glass Sphere:
+       *  1. Soft dark ambient drop shadow beneath the sphere
+       *  2. Deep 3D off-center radial gradient (-0.34R, -0.36R core -> near-black obsidian shadow)
+       *  3. Internal lower-right subsurface caustic refraction glow (+0.24R, +0.34R)
+       *  4. Rotating precision vector emblem suspended inside the glass
+       *  5. Studio curved top-left specular window reflection + pinpoint glint
+       *  6. Delicate outer Fresnel rim highlight
+       */
+      const spriteCache = new Map();
+      function getSprites(def, radius, sdpr) {
+        const key = def.tier + '_' + radius + '_' + sdpr;
+        let sp = spriteCache.get(key);
+        if (sp) return sp;
+        const pad = Math.ceil(radius * 0.4) + 4;
+        const size = Math.ceil((radius + pad) * 2 * sdpr);
+        const mk = () => { const c = document.createElement('canvas'); c.width = c.height = size; return c; };
+        const base = mk(), emb = mk(), top = mk();
+        const half = size / 2;
+        const setup = (c) => { const x = c.getContext('2d'); x.translate(half, half); x.scale(sdpr, sdpr); return x; };
+        // base: shadow + sphere + caustic
+        let x = setup(base);
+        x.save(); x.beginPath(); x.arc(0, 0, radius * 1.3, 0, 7); x.restore();
+        const ds = x.createRadialGradient(0, radius * 0.16, radius * 0.55, 0, radius * 0.16, radius * 1.22);
+        ds.addColorStop(0, 'rgba(0,0,0,0.65)'); ds.addColorStop(0.55, def.glow); ds.addColorStop(1, 'rgba(3,3,5,0)');
+        x.fillStyle = ds; x.beginPath(); x.arc(0, radius * 0.12, radius * 1.22, 0, Math.PI * 2); x.fill();
+        const sg = x.createRadialGradient(-radius * 0.34, -radius * 0.36, radius * 0.04, 0, 0, radius);
+        sg.addColorStop(0, def.bright); sg.addColorStop(0.32, def.core); sg.addColorStop(0.84, def.edge); sg.addColorStop(1, '#020204');
+        x.fillStyle = sg; x.beginPath(); x.arc(0, 0, radius, 0, Math.PI * 2); x.fill();
+        x.save(); x.beginPath(); x.arc(0, 0, radius * 0.985, 0, Math.PI * 2); x.clip();
+        const cg = x.createRadialGradient(radius * 0.24, radius * 0.34, radius * 0.04, radius * 0.24, radius * 0.34, radius * 0.68);
+        cg.addColorStop(0, def.caustic); cg.addColorStop(0.65, 'rgba(255,255,255,0.04)'); cg.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = cg; x.fillRect(-radius, -radius, radius * 2, radius * 2);
+        x.restore();
+        // emblem (rotates at draw time)
+        x = setup(emb);
+        x.beginPath(); x.arc(0, 0, radius * 0.985, 0, Math.PI * 2); x.clip();
+        drawVectorEmblem(x, def, radius);
+        // top: specular + glint + rim
+        x = setup(top);
+        x.save(); x.beginPath(); x.arc(0, 0, radius * 0.985, 0, Math.PI * 2); x.clip();
+        x.save(); x.translate(-radius * 0.35, -radius * 0.38); x.rotate(-0.68);
+        const spg = x.createLinearGradient(0, -radius * 0.26, 0, radius * 0.24);
+        spg.addColorStop(0, 'rgba(255,255,255,0.92)'); spg.addColorStop(0.55, 'rgba(255,255,255,0.32)'); spg.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = spg; x.beginPath(); x.ellipse(0, 0, radius * 0.48, radius * 0.21, 0, 0, Math.PI * 2); x.fill(); x.restore();
+        x.fillStyle = 'rgba(255,255,255,0.96)'; x.beginPath(); x.arc(-radius * 0.56, -radius * 0.26, Math.max(1.0, radius * 0.058), 0, Math.PI * 2); x.fill();
+        x.restore();
+        x.lineWidth = 1.4; x.strokeStyle = def.rim; x.beginPath(); x.arc(0, 0, radius - 0.5, 0, Math.PI * 2); x.stroke();
+        sp = { base, emb, top, half, sdpr };
+        spriteCache.set(key, sp);
+        return sp;
+      }
+
+      function drawGlossyBall(targetCtx, def, x, y, radius, angle, scaleX = 1, scaleY = 1, opts = {}) {
+        const { isDanger = false, isGhost = false, isMini = false, timeSec = 0 } = opts;
+        if (isMini) return drawGlossyBallSlow(targetCtx, def, x, y, radius, angle, scaleX, scaleY, opts);
+        const sp = getSprites(def, def.radius, dpr);
+        const k = radius / def.radius;
+        const w = sp.base.width / sp.sdpr;
+        targetCtx.save();
+        targetCtx.translate(x, y);
+        targetCtx.scale(scaleX * k, scaleY * k);
+        if (isGhost) targetCtx.globalAlpha = 0.28;
+        if (def.tier === 9 && !isGhost) {
+          targetCtx.save();
+          targetCtx.rotate(timeSec * 0.75);
+          targetCtx.strokeStyle = 'rgba(254, 240, 138, 0.42)';
+          targetCtx.lineWidth = 1.8;
+          targetCtx.setLineDash([10, 6]);
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, def.radius * 1.12, 0, Math.PI * 2);
+          targetCtx.stroke();
+          targetCtx.restore();
+        }
+        if (!isGhost) targetCtx.drawImage(sp.base, -w / 2, -w / 2, w, w);
+        else {
+          // ghost: sphere only (no shadow aura)
+          targetCtx.drawImage(sp.base, -w / 2, -w / 2, w, w);
+        }
+        targetCtx.save();
+        targetCtx.rotate(angle);
+        targetCtx.drawImage(sp.emb, -w / 2, -w / 2, w, w);
+        targetCtx.restore();
+        targetCtx.drawImage(sp.top, -w / 2, -w / 2, w, w);
+        if (isDanger) {
+          targetCtx.lineWidth = 3.2;
+          targetCtx.strokeStyle = '#e11d48';
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, def.radius - 0.5, 0, Math.PI * 2);
+          targetCtx.stroke();
+        }
+        targetCtx.restore();
+      }
+
+      function drawGlossyBallSlow(targetCtx, def, x, y, radius, angle, scaleX = 1, scaleY = 1, opts = {}) {
+        const { isDanger = false, isGhost = false, isMini = false, timeSec = 0 } = opts;
+
+        targetCtx.save();
+        targetCtx.translate(x, y);
+        targetCtx.scale(scaleX, scaleY);
+        if (isGhost) targetCtx.globalAlpha = 0.28;
+
+        // Tier 9 Sovereign Gold subtle celestial orbital halo
+        if (def.tier === 9 && !isGhost && !isMini) {
+          targetCtx.save();
+          targetCtx.rotate(timeSec * 0.75);
+          targetCtx.strokeStyle = 'rgba(254, 240, 138, 0.42)';
+          targetCtx.lineWidth = 1.8;
+          targetCtx.setLineDash([10, 6]);
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, radius * 1.12, 0, Math.PI * 2);
+          targetCtx.stroke();
+          targetCtx.restore();
+        }
+
+        // LAYER 1: Soft dark ambient drop shadow beneath sphere + faint color aura
+        if (!isGhost && !isMini) {
+          const dropShadow = targetCtx.createRadialGradient(
+            0, radius * 0.16, radius * 0.55,
+            0, radius * 0.16, radius * 1.22
+          );
+          dropShadow.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
+          dropShadow.addColorStop(0.55, def.glow);
+          dropShadow.addColorStop(1, 'rgba(3, 3, 5, 0)');
+          targetCtx.fillStyle = dropShadow;
+          targetCtx.beginPath();
+          targetCtx.arc(0, radius * 0.12, radius * 1.22, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        // LAYER 2: Deep 3D off-center radial gradient (-0.34R, -0.36R bright core -> obsidian shadow)
+        const sphereGrad = targetCtx.createRadialGradient(
+          -radius * 0.34, -radius * 0.36, radius * 0.04,
+          0, 0, radius
+        );
+        sphereGrad.addColorStop(0, def.bright);
+        sphereGrad.addColorStop(0.32, def.core);
+        sphereGrad.addColorStop(0.84, def.edge);
+        sphereGrad.addColorStop(1, '#020204');
+
+        targetCtx.fillStyle = sphereGrad;
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, radius, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Clip interior layers cleanly to sphere contour
+        targetCtx.save();
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, radius * 0.985, 0, Math.PI * 2);
+        targetCtx.clip();
+
+        // LAYER 3: Internal lower-right subsurface caustic refraction glow (+0.24R, +0.34R)
+        const causticGrad = targetCtx.createRadialGradient(
+          radius * 0.24, radius * 0.34, radius * 0.04,
+          radius * 0.24, radius * 0.34, radius * 0.68
+        );
+        causticGrad.addColorStop(0, def.caustic);
+        causticGrad.addColorStop(0.65, 'rgba(255, 255, 255, 0.04)');
+        causticGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        targetCtx.fillStyle = causticGrad;
+        targetCtx.fillRect(-radius, -radius, radius * 2, radius * 2);
+
+        // LAYER 4: Rotating precision vector emblem suspended INSIDE the glass
+        targetCtx.save();
+        targetCtx.rotate(angle);
+        drawVectorEmblem(targetCtx, def, radius);
+        targetCtx.restore();
+
+        // LAYER 5: Studio curved top-left specular window reflection (-0.35R, -0.38R) + pinpoint glint
+        targetCtx.save();
+        targetCtx.translate(-radius * 0.35, -radius * 0.38);
+        targetCtx.rotate(-0.68);
+        const specGrad = targetCtx.createLinearGradient(0, -radius * 0.26, 0, radius * 0.24);
+        specGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+        specGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.32)');
+        specGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        targetCtx.fillStyle = specGrad;
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, 0, radius * 0.48, radius * 0.21, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.restore();
+
+        // Secondary sharp hot-spot pinpoint glint
+        targetCtx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+        targetCtx.beginPath();
+        targetCtx.arc(-radius * 0.56, -radius * 0.26, Math.max(1.0, radius * 0.058), 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.restore(); // End sphere interior clip
+
+        // LAYER 6: Delicate outer Fresnel rim highlight
+        targetCtx.lineWidth = isDanger ? 3.2 : (isMini ? 1.1 : 1.4);
+        targetCtx.strokeStyle = isDanger ? '#e11d48' : def.rim;
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, radius - 0.5, 0, Math.PI * 2);
+        targetCtx.stroke();
+
+        targetCtx.restore();
+      }
+
+      /* --------------------------------------------------------------------------
+         5. GAME STATE & PHYSICS ENGINE
+         -------------------------------------------------------------------------- */
+      const PHYSICS = {
+        SUBSTEPS: 8,
+        GRAVITY: 1450,
+        RESTITUTION: 0.22,
+        LINEAR_DAMPING: 0.996,
+        ANGULAR_DAMPING: 0.985,
+        SURFACE_FRICTION: 0.36,
+        DROP_COOLDOWN: 0.38,
+        COMBO_WINDOW: 1.4,
+        MAX_COMBO: 8,
+        OVERFLOW_GRACE: 1.25,
+        OVERFLOW_LIMIT: 2.5
+      };
+
+      let isGameOver = false;
+      let score = 0;
+      let peakTierIdx = 0;
+      let combo = 1;
+      let comboTimer = 0;
+      let hitStopTimer = 0;
+
+      let currentTier = 0;
+      let nextTier = 0;
+      let aimX = viewW * 0.5;
+      let dropCooldown = 0;
+
+      let camShake = 0;
+      let camShakeX = 0;
+      let camShakeY = 0;
+
+      let overflowTimer = 0;
+      let dangerBallId = null;
+      let nearDangerAlpha = 0;
+
+      let nextBallId = 1;
+      let balls = [];
+      let particles = [];
+      let shockwaves = [];
+      let floatingTexts = [];
+
+      function pickSpawnTier() {
+        const r = Math.random();
+        if (r < 0.38) return 0; // Tier 1 Ash Quartz
+        if (r < 0.70) return 1; // Tier 2 Glacial Cyan
+        if (r < 0.90) return 2; // Tier 3 Cobalt Sapphire
+        return 3;               // Tier 4 Amethyst Violet
+      }
+
+      function refreshNextMiniPreview() {
+        nextMiniCtx.clearRect(0, 0, nextMiniCanvas.width, nextMiniCanvas.height);
+        const def = BALL_TIERS[nextTier];
+        drawGlossyBall(nextMiniCtx, def, 28, 28, 20, 0, 1, 1, { isMini: true });
+      }
+
+      function renderLadderStrip() {
+        const w = ladderCanvas.width;
+        const h = ladderCanvas.height;
+        ladderCtx.clearRect(0, 0, w, h);
+
+        const count = BALL_TIERS.length;
+        const stepX = w / count;
+        const centerY = h * 0.5;
+
+        for (let i = 0; i < count; i++) {
+          const def = BALL_TIERS[i];
+          const cx = stepX * (i + 0.5);
+          const miniR = 8 + i * 1.15;
+
+          drawGlossyBall(ladderCtx, def, cx, centerY, miniR, 0, 1, 1, { isMini: true });
+
+          // Subtle chevron arrow between tiers
+          if (i < count - 1) {
+            const ax = stepX * (i + 1);
+            ladderCtx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+            ladderCtx.lineWidth = 2;
+            ladderCtx.lineCap = 'round';
+            ladderCtx.lineJoin = 'round';
+            ladderCtx.beginPath();
+            ladderCtx.moveTo(ax - 3, centerY - 4);
+            ladderCtx.lineTo(ax + 2, centerY);
+            ladderCtx.lineTo(ax - 3, centerY + 4);
+            ladderCtx.stroke();
+          }
+        }
+      }
+
+      function updateComboUI() {
+        hudCombo.textContent = `COMBO ${combo}x`;
+        hudCombo.classList.remove('active', 'hot');
+        if (combo >= 4) {
+          hudCombo.classList.add('hot');
+        } else if (combo > 1) {
+          hudCombo.classList.add('active');
+        }
+      }
+
+      function clampAimX() {
+        const def = BALL_TIERS[currentTier];
+        const minX = vessel.left + def.radius + 3;
+        const maxX = vessel.right - def.radius - 3;
+        aimX = Math.max(minX, Math.min(maxX, aimX));
+      }
+
+      function createBall(tierIdx, x, y, vx = 0, vy = 0, fromMerge = false) {
+        const def = BALL_TIERS[tierIdx];
+        const r = def.radius;
+        return {
+          id: nextBallId++,
+          tier: tierIdx,
+          x,
+          y,
+          vx,
+          vy,
+          radius: r,
+          mass: r * r,
+          angle: Math.random() * Math.PI * 2,
+          angularVel: (Math.random() - 0.5) * 0.45,
+          age: fromMerge ? 2.0 : 0,
+          scaleX: fromMerge ? 1.32 : 1.15,
+          scaleY: fromMerge ? 0.72 : 0.85,
+          mergedThisStep: false
+        };
+      }
+
+      function resetGame() {
+        isGameOver = false;
+        score = 0;
+        peakTierIdx = 0;
+        combo = 1;
+        comboTimer = 0;
+        hitStopTimer = 0;
+        dropCooldown = 0.15;
+        camShake = 0;
+        overflowTimer = 0;
+        dangerBallId = null;
+        nearDangerAlpha = 0;
+
+        balls = [];
+        particles = [];
+        shockwaves = [];
+        floatingTexts = [];
+
+        currentTier = pickSpawnTier();
+        nextTier = pickSpawnTier();
+        peakTierIdx = Math.max(currentTier, nextTier);
+        aimX = vessel.x;
+        clampAimX();
+
+        hudScore.textContent = '0';
+        hudBest.textContent = bestScore.toLocaleString();
+        updateComboUI();
+        refreshNextMiniPreview();
+        gameOverModal.classList.add('hidden');
+      }
+
+      function dropCurrentBall() {
+        if (isGameOver || dropCooldown > 0) return;
+        sound.unlock();
+        clampAimX();
+
+        peakTierIdx = Math.max(peakTierIdx, currentTier);
+        const ball = createBall(currentTier, aimX, vessel.railY, 0, 85, false);
+        balls.push(ball);
+        sound.playDrop(currentTier);
+
+        dropCooldown = PHYSICS.DROP_COOLDOWN;
+        currentTier = nextTier;
+        nextTier = pickSpawnTier();
+        peakTierIdx = Math.max(peakTierIdx, currentTier);
+        clampAimX();
+        refreshNextMiniPreview();
+      }
+
+      function computeLandingGhostY(dropX, dropRadius) {
+        let landingY = vessel.bottom - dropRadius;
+        for (let i = 0; i < balls.length; i++) {
+          const b = balls[i];
+          const dx = Math.abs(dropX - b.x);
+          const sumR = dropRadius + b.radius;
+          if (dx < sumR) {
+            const dy = Math.sqrt(sumR * sumR - dx * dx);
+            const candY = b.y - dy;
+            if (candY < landingY) landingY = candY;
+          }
+        }
+        return Math.max(vessel.railY + dropRadius, landingY);
+      }
+
+      function spawnParticles(x, y, count, palette, maxSpd = 240) {
+        count = Math.min(count, 28);
+        if (particles.length > 160) return;
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 40 + Math.random() * (maxSpd - 40);
+          const life = 0.35 + Math.random() * 0.45;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 30,
+            life,
+            maxLife: life,
+            size: 1.8 + Math.random() * 3.2,
+            color: palette[Math.floor(Math.random() * palette.length)]
+          });
+        }
+      }
+
+      function spawnShockwave(x, y, maxRadius, color) {
+        shockwaves.push({
+          x,
+          y,
+          radius: 10,
+          maxRadius,
+          alpha: 0.92,
+          color
+        });
+      }
+
+      function spawnFloatingText(x, y, text, color = '#fde047') {
+        floatingTexts.push({
+          x,
+          y,
+          text,
+          color,
+          life: 1.0,
+          maxLife: 1.0
+        });
+      }
+
+      function triggerGameOver() {
+        if (isGameOver) return;
+        isGameOver = true;
+        sound.playGameOver();
+        camShake = 14;
+
+        if (score > bestScore) {
+          bestScore = score;
+          try {
+            localStorage.setItem(BEST_KEY, String(bestScore));
+          } catch (_) {}
+        }
+
+        hudBest.textContent = bestScore.toLocaleString();
+        finalScoreEl.textContent = score.toLocaleString();
+        finalBestEl.textContent = bestScore.toLocaleString();
+        finalPeakTierEl.textContent = BALL_TIERS[peakTierIdx].name;
+        gameOverModal.classList.remove('hidden');
+      }
+
+      /* --------------------------------------------------------------------------
+         6. 8-SUBSTEP CIRCLE PHYSICS & MERGE RESOLUTION
+         -------------------------------------------------------------------------- */
+      function stepPhysics(dt) {
+        const SUB = Math.max(3, Math.min(10, Math.ceil(dt * 360)));
+        const subDt = dt / SUB;
+
+        for (const b of balls) {
+          b.mergedThisStep = false;
+        }
+
+        const dampL = Math.pow(PHYSICS.LINEAR_DAMPING, 1 / SUB);
+        const dampA = Math.pow(PHYSICS.ANGULAR_DAMPING, 1 / SUB);
+        for (let step = 0; step < SUB; step++) {
+          // 1. Gravity & Velocity Integration
+          for (let i = 0; i < balls.length; i++) {
+            const b = balls[i];
+            b.vy += PHYSICS.GRAVITY * subDt;
+            b.vx *= dampL;
+            b.vy *= dampL;
+            b.angularVel *= dampA;
+
+            b.x += b.vx * subDt;
+            b.y += b.vy * subDt;
+            b.angle += b.angularVel * subDt;
+          }
+
+          // 2. Ball-to-Ball Collisions & Merging
+          const pendingMerges = [];
+
+          for (let i = 0; i < balls.length; i++) {
+            const a = balls[i];
+            if (a.mergedThisStep) continue;
+
+            for (let j = i + 1; j < balls.length; j++) {
+              const b = balls[j];
+              if (b.mergedThisStep) continue;
+
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const minDist = a.radius + b.radius;
+              const distSq = dx * dx + dy * dy;
+
+              if (distSq < minDist * minDist) {
+                const dist = Math.sqrt(distSq) || 0.0001;
+                const nx = dx / dist;
+                const ny = dy / dist;
+
+                if (a.tier === b.tier) {
+                  a.mergedThisStep = true;
+                  b.mergedThisStep = true;
+                  pendingMerges.push({ a, b });
+                  break;
+                }
+
+                const overlap = minDist - dist;
+                const invMassA = 1 / a.mass;
+                const invMassB = 1 / b.mass;
+                const invMassSum = invMassA + invMassB;
+
+                const corr = (overlap / invMassSum) * 0.88;
+                a.x -= nx * corr * invMassA;
+                a.y -= ny * corr * invMassA;
+                b.x += nx * corr * invMassB;
+                b.y += ny * corr * invMassB;
+
+                const rvx = b.vx - a.vx;
+                const rvy = b.vy - a.vy;
+                const velNorm = rvx * nx + rvy * ny;
+
+                if (velNorm < 0) {
+                  if (step === 0 && -velNorm > 200) {
+                    sound.playClack(-velNorm);
+                  }
+                  const jImp = -(1 + PHYSICS.RESTITUTION) * velNorm / invMassSum;
+                  a.vx -= jImp * nx * invMassA;
+                  a.vy -= jImp * ny * invMassA;
+                  b.vx += jImp * nx * invMassB;
+                  b.vy += jImp * ny * invMassB;
+
+                  // Tangential rolling friction & spin
+                  const tx = -ny;
+                  const ty = nx;
+                  const velTan = rvx * tx + rvy * ty;
+                  const jt = -velTan * PHYSICS.SURFACE_FRICTION / invMassSum;
+                  a.vx -= tx * jt * invMassA;
+                  a.vy -= ty * jt * invMassA;
+                  b.vx += tx * jt * invMassB;
+                  b.vy += ty * jt * invMassB;
+
+                  a.angularVel -= (jt * invMassA) / a.radius;
+                  b.angularVel -= (jt * invMassB) / b.radius;
+                }
+              }
+            }
+          }
+
+          // 3. Process Merges
+          if (pendingMerges.length > 0) {
+            const toRemove = new Set();
+            const toAdd = [];
+
+            for (const pair of pendingMerges) {
+              const { a, b } = pair;
+              toRemove.add(a.id);
+              toRemove.add(b.id);
+
+              const midX = (a.x + b.x) * 0.5;
+              const midY = (a.y + b.y) * 0.5;
+              const avgVx = (a.vx + b.vx) * 0.35;
+              const avgVy = Math.min(0, (a.vy + b.vy) * 0.35) - 65;
+
+              if (comboTimer > 0) {
+                combo = Math.min(PHYSICS.MAX_COMBO, combo + 1);
+              } else {
+                combo = 1;
+              }
+              comboTimer = PHYSICS.COMBO_WINDOW;
+              updateComboUI();
+
+              // Tier 9 + Tier 9 = Sovereign Supernova Burst
+              if (a.tier === BALL_TIERS.length - 1) {
+                const bonus = 5000 * combo;
+                score += bonus;
+                sound.playMerge(8, combo, true);
+                camShake = 18;
+                hitStopTimer = 0.04;
+
+                spawnShockwave(midX, midY, 275, '#eab308');
+                spawnShockwave(midX, midY, 195, '#fef08a');
+                spawnParticles(midX, midY, 64, ['#fef08a', '#eab308', '#ffffff', '#67e8f9'], 410);
+                spawnFloatingText(midX, midY - 16, `SUPERNOVA +${bonus.toLocaleString()}!`, '#fef08a');
+              } else {
+                const nextIdx = a.tier + 1;
+                peakTierIdx = Math.max(peakTierIdx, nextIdx);
+                const nextDef = BALL_TIERS[nextIdx];
+                const newBall = createBall(nextIdx, midX, midY, avgVx, avgVy, true);
+                toAdd.push(newBall);
+
+                const pts = nextDef.score * combo;
+                score += pts;
+                sound.playMerge(nextIdx, combo, false);
+
+                if (nextIdx >= 5) {
+                  hitStopTimer = 0.024;
+                  camShake = Math.max(camShake, 4 + (nextIdx - 4) * 2.4);
+                }
+
+                spawnShockwave(midX, midY, nextDef.radius * 1.9, nextDef.core);
+                spawnParticles(midX, midY, 16 + nextIdx * 3, [nextDef.bright, nextDef.core, '#ffffff'], 200 + nextIdx * 18);
+
+                const label = combo > 1 ? `+${pts.toLocaleString()} (${combo}x)` : `+${pts.toLocaleString()}`;
+                spawnFloatingText(midX, midY - nextDef.radius * 0.45, label, combo > 1 ? '#fde047' : nextDef.bright);
+              }
+            }
+
+            balls = balls.filter(b => !toRemove.has(b.id));
+            balls.push(...toAdd);
+
+            hudScore.textContent = score.toLocaleString();
+            if (score > bestScore) {
+              bestScore = score;
+              hudBest.textContent = bestScore.toLocaleString();
+              try {
+                localStorage.setItem(BEST_KEY, String(bestScore));
+              } catch (_) {}
+            }
+          }
+
+          // 4. Glass Vessel Walls & Floor Collisions
+          for (let i = 0; i < balls.length; i++) {
+            const b = balls[i];
+
+            if (b.x - b.radius < vessel.left) {
+              b.x = vessel.left + b.radius;
+              if (b.vx < 0) {
+                b.vx = -b.vx * PHYSICS.RESTITUTION;
+                b.angularVel += b.vy * 0.008;
+              }
+            }
+
+            if (b.x + b.radius > vessel.right) {
+              b.x = vessel.right - b.radius;
+              if (b.vx > 0) {
+                b.vx = -b.vx * PHYSICS.RESTITUTION;
+                b.angularVel -= b.vy * 0.008;
+              }
+            }
+
+            if (b.y + b.radius > vessel.bottom) {
+              b.y = vessel.bottom - b.radius;
+              if (b.vy > 0) {
+                b.vy = -b.vy * PHYSICS.RESTITUTION;
+              }
+              b.vx *= 0.94;
+              b.angularVel = b.vx / b.radius;
+            }
+          }
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+         7. SIMULATION UPDATE LOOP
+         -------------------------------------------------------------------------- */
+      function update(rawDt) {
+        const dt = Math.min(rawDt, 0.05);
+
+        if (hitStopTimer > 0) {
+          hitStopTimer -= dt;
+          return;
+        }
+
+        // Drifting faint ash motes
+        for (const m of ashMotes) {
+          m.phase += dt * 1.35;
+          m.x += (m.vx + Math.sin(m.phase) * 5) * dt;
+          m.y += m.vy * dt;
+          if (m.y < -10) { m.y = viewH + 10; m.x = Math.random() * viewW; }
+          if (m.x < -10) m.x = viewW + 10;
+          if (m.x > viewW + 10) m.x = -10;
+        }
+
+        // Camera shake decay
+        if (camShake > 0.1) {
+          camShakeX = (Math.random() - 0.5) * 2 * camShake;
+          camShakeY = (Math.random() - 0.5) * 2 * camShake;
+          camShake *= Math.pow(0.025, dt);
+        } else {
+          camShake = 0;
+          camShakeX = 0;
+          camShakeY = 0;
+        }
+
+        // Particle & shockwave updates
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.vy += 240 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const s = shockwaves[i];
+          s.radius += (s.maxRadius - s.radius) * (1 - Math.exp(-9 * dt));
+          s.alpha -= dt * 1.65;
+          if (s.alpha <= 0) shockwaves.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const f = floatingTexts[i];
+          f.y -= 38 * dt;
+          f.life -= dt;
+          if (f.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        if (isGameOver) return;
+
+        if (dropCooldown > 0) {
+          dropCooldown = Math.max(0, dropCooldown - dt);
+        }
+
+        if (comboTimer > 0) {
+          comboTimer -= dt;
+          if (comboTimer <= 0 && combo !== 1) {
+            combo = 1;
+            updateComboUI();
+          }
+        }
+
+        stepPhysics(dt);
+
+        // Squash-and-stretch spring recovery & overflow danger detection
+        let breachingBall = null;
+        let closestDist = 999;
+
+        for (const b of balls) {
+          b.age += dt;
+          const spring = 1 - Math.exp(-16 * dt);
+          b.scaleX += (1 - b.scaleX) * spring;
+          b.scaleY += (1 - b.scaleY) * spring;
+
+          if (b.age > PHYSICS.OVERFLOW_GRACE) {
+            const topEdge = b.y - b.radius;
+            const distAbove = vessel.dangerY - topEdge;
+            if (distAbove > -55) {
+              closestDist = Math.min(closestDist, -distAbove);
+            }
+            if (topEdge < vessel.dangerY) {
+              if (!breachingBall || topEdge < (breachingBall.y - breachingBall.radius)) {
+                breachingBall = b;
+              }
+            }
+          }
+        }
+
+        if (breachingBall) {
+          dangerBallId = breachingBall.id;
+          overflowTimer += dt;
+          nearDangerAlpha = Math.min(1, 0.45 + (overflowTimer / PHYSICS.OVERFLOW_LIMIT) * 0.55);
+          if (overflowTimer >= PHYSICS.OVERFLOW_LIMIT) {
+            triggerGameOver();
+          }
+        } else {
+          dangerBallId = null;
+          overflowTimer = Math.max(0, overflowTimer - dt * 2.5);
+          const targetNear = closestDist < 55 ? Math.max(0, (1 - closestDist / 55) * 0.35) : 0;
+          nearDangerAlpha += (targetNear - nearDangerAlpha) * (1 - Math.exp(-8 * dt));
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+         8. RENDERING PIPELINE (OBSIDIAN & ASH BACKDROP + BEVELED GLASS VESSEL)
+         -------------------------------------------------------------------------- */
+      function bakeVessel() {
+        vesselCache = document.createElement('canvas');
+        vesselCache.width = Math.floor(viewW * dpr);
+        vesselCache.height = Math.floor(viewH * dpr);
+        const real = ctx;
+        const c = vesselCache.getContext('2d');
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        vesselStaticCtx = c;
+        drawGlassVesselStatic(c);
+        vesselCacheKey = viewW + 'x' + viewH + ':' + vessel.left + ':' + vessel.top + ':' + vessel.height;
+      }
+      let vesselStaticCtx = null;
+
+      function drawGlassVessel(nowSec) {
+        const key = viewW + 'x' + viewH + ':' + vessel.left + ':' + vessel.top + ':' + vessel.height;
+        if (!vesselCache || vesselCacheKey !== key) bakeVessel();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(vesselCache, 0, 0);
+        ctx.setTransform(dpr, 0, 0, dpr, camShakeX * dpr, camShakeY * dpr);
+        drawGlassVesselDynamic(nowSec);
+      }
+
+      function drawGlassVesselStatic(ctx) {
+        const vx = vessel.left;
+        const vy = vessel.top;
+        const vw = vessel.width;
+        const vh = vessel.height;
+        const cornerR = 22;
+        const wallThick = 8;
+
+        // 1. Soft Bottom Pedestal Glow
+        const baseGlow = ctx.createRadialGradient(
+          vessel.x, vessel.bottom + 10, 12,
+          vessel.x, vessel.bottom + 10, vw * 0.68
+        );
+        baseGlow.addColorStop(0, 'rgba(71, 78, 96, 0.32)');
+        baseGlow.addColorStop(1, 'rgba(3, 3, 5, 0)');
+        ctx.fillStyle = baseGlow;
+        ctx.beginPath();
+        ctx.ellipse(vessel.x, vessel.bottom + 10, vw * 0.68, 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. Brushed Ash-Titanium Double-Bevel Outer Glass Wall
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(vx - wallThick, vy);
+        ctx.lineTo(vx - wallThick, vessel.bottom - cornerR + 4);
+        ctx.quadraticCurveTo(vx - wallThick, vessel.bottom + wallThick, vx + cornerR, vessel.bottom + wallThick);
+        ctx.lineTo(vx + vw - cornerR, vessel.bottom + wallThick);
+        ctx.quadraticCurveTo(vx + vw + wallThick, vessel.bottom + wallThick, vx + vw + wallThick, vessel.bottom - cornerR + 4);
+        ctx.lineTo(vx + vw + wallThick, vy);
+        ctx.closePath();
+
+        const outerFrame = ctx.createLinearGradient(vx - wallThick, vy, vx + vw + wallThick, vy);
+        outerFrame.addColorStop(0, 'rgba(148, 163, 184, 0.22)');
+        outerFrame.addColorStop(0.14, 'rgba(24, 26, 35, 0.72)');
+        outerFrame.addColorStop(0.86, 'rgba(24, 26, 35, 0.72)');
+        outerFrame.addColorStop(1, 'rgba(148, 163, 184, 0.22)');
+        ctx.fillStyle = outerFrame;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.22)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Inner Obsidian-Glass Chamber & Side Calibration Tick Marks
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(vx, vy);
+        ctx.lineTo(vx + vw, vy);
+        ctx.lineTo(vx + vw, vessel.bottom - cornerR);
+        ctx.quadraticCurveTo(vx + vw, vessel.bottom, vx + vw - cornerR, vessel.bottom);
+        ctx.lineTo(vx + cornerR, vessel.bottom);
+        ctx.quadraticCurveTo(vx, vessel.bottom, vx, vessel.bottom - cornerR);
+        ctx.closePath();
+
+        const innerGrad = ctx.createLinearGradient(vx, vy, vx, vessel.bottom);
+        innerGrad.addColorStop(0, 'rgba(9, 10, 15, 0.8)');
+        innerGrad.addColorStop(0.6, 'rgba(5, 6, 9, 0.9)');
+        innerGrad.addColorStop(1, 'rgba(13, 15, 22, 0.95)');
+        ctx.fillStyle = innerGrad;
+        ctx.fill();
+        ctx.clip();
+
+        // Vertical glass specular reflections on left and right inner walls
+        const leftSpec = ctx.createLinearGradient(vx, vy, vx + 22, vy);
+        leftSpec.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+        leftSpec.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = leftSpec;
+        ctx.fillRect(vx, vy, 22, vh);
+
+        const rightSpec = ctx.createLinearGradient(vx + vw - 16, vy, vx + vw, vy);
+        rightSpec.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        rightSpec.addColorStop(1, 'rgba(255, 255, 255, 0.05)');
+        ctx.fillStyle = rightSpec;
+        ctx.fillRect(vx + vw - 16, vy, 16, vh);
+
+        // Subtle side calibration tick marks along left and right inner walls
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        const tickCount = 8;
+        const tickStartY = vessel.dangerY + 28;
+        const tickEndY = vessel.bottom - 32;
+        for (let t = 0; t <= tickCount; t++) {
+          const ty = tickStartY + ((tickEndY - tickStartY) * t) / tickCount;
+          const len = t % 2 === 0 ? 8 : 4;
+          ctx.beginPath();
+          ctx.moveTo(vx + 2, ty);
+          ctx.lineTo(vx + 2 + len, ty);
+          ctx.moveTo(vx + vw - 2, ty);
+          ctx.lineTo(vx + vw - 2 - len, ty);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+
+        // 4. Crisp Brushed Ash-Silver Inner Rim Stroke
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(vx, vy);
+        ctx.lineTo(vx, vessel.bottom - cornerR);
+        ctx.quadraticCurveTo(vx, vessel.bottom, vx + cornerR, vessel.bottom);
+        ctx.lineTo(vx + vw - cornerR, vessel.bottom);
+        ctx.quadraticCurveTo(vx + vw, vessel.bottom, vx + vw, vessel.bottom - cornerR);
+        ctx.lineTo(vx + vw, vy);
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.32)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+
+      function drawGlassVesselDynamic(nowSec) {
+        const vx = vessel.left, vy = vessel.top, vw = vessel.width;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(vx, vy, vw, vessel.height); ctx.clip();
+        // Top Dashed Crimson-Amber Overflow Threshold Line
+        const isBreaching = overflowTimer > 0.05;
+        const pulse = 0.5 + Math.sin(nowSec * (isBreaching ? 18 : 4)) * 0.5;
+
+        if (isBreaching) {
+          const warnZone = ctx.createLinearGradient(0, vy, 0, vessel.dangerY + 18);
+          warnZone.addColorStop(0, `rgba(225, 29, 72, ${0.32 * pulse})`);
+          warnZone.addColorStop(1, 'rgba(225, 29, 72, 0)');
+          ctx.fillStyle = warnZone;
+          ctx.fillRect(vx, vy, vw, vessel.dangerY - vy + 18);
+        }
+
+        ctx.save();
+        ctx.strokeStyle = isBreaching
+          ? `rgba(244, 63, 94, ${0.78 + pulse * 0.22})`
+          : `rgba(225, 29, 72, ${0.46 + pulse * 0.24})`;
+        ctx.lineWidth = isBreaching ? 2.4 : 1.6;
+        ctx.setLineDash([10, 7]);
+        ctx.lineDashOffset = -nowSec * 22;
+        ctx.beginPath();
+        ctx.moveTo(vx + 6, vessel.dangerY);
+        ctx.lineTo(vx + vw - 6, vessel.dangerY);
+        ctx.stroke();
+        ctx.restore();
+
+        // Radial Countdown Warning Ring when Breaching Overflow Line
+        if (isBreaching) {
+          const rem = Math.max(0, PHYSICS.OVERFLOW_LIMIT - overflowTimer);
+          const ratio = rem / PHYSICS.OVERFLOW_LIMIT;
+          const cx = vessel.x;
+          const cy = vessel.dangerY - 22;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(3, 3, 5, 0.92)';
+          ctx.fill();
+          ctx.lineWidth = 2.8;
+          ctx.strokeStyle = 'rgba(225, 29, 72, 0.3)';
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, 15, -Math.PI / 2, -Math.PI / 2 + ratio * Math.PI * 2);
+          ctx.strokeStyle = '#f43f5e';
+          ctx.stroke();
+
+          ctx.font = '700 10px system-ui, -apple-system, Roboto, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(rem.toFixed(1), cx, cy + 0.5);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        const nowSec = performance.now() * 0.001;
+        ctx.save();
+
+        // 1+2. Cached backdrop (gradient + ash spots)
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(bgCache, 0, 0);
+        ctx.setTransform(dpr, 0, 0, dpr, camShakeX * dpr, camShakeY * dpr);
+
+        // 3. Faint Drifting Ash Motes
+        ctx.fillStyle = 'rgb(165,172,190)';
+        for (let i = 0; i < ashMotes.length; i += 2) {
+          const m = ashMotes[i];
+          ctx.globalAlpha = m.alpha;
+          ctx.fillRect(m.x, m.y, m.r * 1.6, m.r * 1.6);
+        }
+        ctx.globalAlpha = 1;
+
+        // 4. Centered Obsidian-Glass Vessel
+        drawGlassVessel(nowSec);
+
+        // 5. Predictive Vertical Laser Guide & Translucent Ghost Landing Ring
+        if (!isGameOver && dropCooldown <= 0.08) {
+          const poisedDef = BALL_TIERS[currentTier];
+          const ghostY = computeLandingGhostY(aimX, poisedDef.radius);
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(203, 213, 225, 0.34)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([5, 6]);
+          ctx.beginPath();
+          ctx.moveTo(aimX, vessel.railY + poisedDef.radius + 4);
+          ctx.lineTo(aimX, ghostY - poisedDef.radius);
+          ctx.stroke();
+          ctx.restore();
+
+          drawGlossyBall(ctx, poisedDef, aimX, ghostY, poisedDef.radius, 0, 1, 1, {
+            isGhost: true,
+            timeSec: nowSec
+          });
+
+          ctx.save();
+          ctx.strokeStyle = poisedDef.rim;
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(aimX, ghostY, poisedDef.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // Active Poised Ball at Top Dropper
+          drawGlossyBall(ctx, poisedDef, aimX, vessel.railY, poisedDef.radius, 0, 1, 1, {
+            timeSec: nowSec
+          });
+        }
+
+        // 6. Active Glossy Balls Inside Vessel
+        for (const b of balls) {
+          const def = BALL_TIERS[b.tier];
+          const isDanger = b.id === dangerBallId;
+          drawGlossyBall(ctx, def, b.x, b.y, b.radius, b.angle, b.scaleX, b.scaleY, {
+            isDanger,
+            timeSec: nowSec
+          });
+        }
+
+        // 7. Expanding Shockwaves & Glowing Particle Bursts
+        for (const s of shockwaves) {
+          ctx.save();
+          ctx.strokeStyle = s.color;
+          ctx.globalAlpha = Math.max(0, s.alpha);
+          ctx.lineWidth = 2.2 + s.alpha * 3;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (const p of particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // 8. Floating Score Popups
+        ctx.save();
+        ctx.font = '700 14px system-ui, -apple-system, Roboto, sans-serif';
+        ctx.textAlign = 'center';
+        for (const f of floatingTexts) {
+          const alpha = Math.max(0, f.life / f.maxLife);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = '#030305';
+          ctx.fillText(f.text, f.x + 1, f.y + 1);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+        }
+        ctx.restore();
+
+        // 9. Screen-Edge Crimson Vignette on Overflow Warning
+        if (nearDangerAlpha > 0.02) {
+          const vig = ctx.createRadialGradient(
+            viewW * 0.5, viewH * 0.5, Math.min(viewW, viewH) * 0.34,
+            viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.74
+          );
+          vig.addColorStop(0, 'rgba(225, 29, 72, 0)');
+          vig.addColorStop(1, `rgba(225, 29, 72, ${nearDangerAlpha * 0.34})`);
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+
+        ctx.restore();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      /* --------------------------------------------------------------------------
+         9. INPUT HANDLERS (MOUSE, TOUCH, KEYBOARD, HEADER BUTTONS)
+         -------------------------------------------------------------------------- */
+      let pointerDown = false;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (isGameOver || e.button === 2) return;
+        sound.unlock();
+        pointerDown = true;
+        aimX = e.clientX;
+        clampAimX();
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (isGameOver) return;
+        if (e.pointerType === 'mouse' || pointerDown) {
+          aimX = e.clientX;
+          clampAimX();
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (isGameOver) return;
+        if (pointerDown) {
+          pointerDown = false;
+          aimX = e.clientX;
+          clampAimX();
+          dropCurrentBall();
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          aimX -= 24;
+          clampAimX();
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          aimX += 24;
+          clampAimX();
+        } else if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
+          e.preventDefault();
+          if (isGameOver) {
+            resetGame();
+          } else {
+            dropCurrentBall();
+          }
+        }
+      });
+
+      function updateMuteUI() {
+        iconSoundOn.style.display = sound.muted ? 'none' : 'block';
+        iconSoundOff.style.display = sound.muted ? 'block' : 'none';
+      }
+      updateMuteUI();
+
+      btnMute.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sound.unlock();
+        sound.toggleMute();
+        updateMuteUI();
+      });
+
+      btnRestart.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sound.unlock();
+        resetGame();
+      });
+
+      btnPlayAgain.addEventListener('click', () => {
+        sound.unlock();
+        resetGame();
+      });
+
+      /* --------------------------------------------------------------------------
+         10. IMMEDIATE 60FPS BOOTSTRAP & ANIMATION LOOP
+         -------------------------------------------------------------------------- */
+      let lastTimestamp = performance.now();
+
+      function gameLoop(now) {
+        let dt = (now - lastTimestamp) / 1000;
+        lastTimestamp = now;
+        if (!(dt > 0)) dt = 1 / 60;
+        if (dt > 0.034) dt = 0.034;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      document.addEventListener('visibilitychange', () => { lastTimestamp = performance.now(); });
+      resizeViewport();
+      renderLadderStrip();
+      resetGame();
+      render();
+      requestAnimationFrame(gameLoop);
+    })();
+  </script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+</body>
+</html>
